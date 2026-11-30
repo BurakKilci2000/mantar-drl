@@ -6,7 +6,7 @@ Tarayıcıda http://localhost:8501 açılır.
 Sekmeler:
   Döngüyü izle          tek bir yöntemle bir döngü: iklim, evre, kararlar, biyokütle, zaman kaydırıcısı
   Yöntemleri karşılaştır aynı senaryoda (aynı tohum) seçilen yöntemler yan yana
-  Test sonuçları        degerlendir.py'nin ürettiği 5 test tohumluk özet tablo
+  Test sonuçları        degerlendir.py ve analiz/istatistik.py'nin ürettiği özet ve anlamlılık tabloları
   Model hakkında        türün parametreleri, kaynakları ve varsayımlar
 """
 
@@ -311,14 +311,17 @@ with sekme_kars:
 
 # ---------------------------------------------------------------- 3) test sonuçları
 with sekme_test:
-    yeni = KOK / "runs" / "degerlendirme"
-    kayitli = KOK / "belgeler" / "hafta07"
-    klasor = yeni if (yeni / "ozet.csv").exists() else kayitli
-    if (klasor / "ozet.csv").exists():
-        st.caption(f"Kaynak: `{klasor.relative_to(KOK)}` · 5 test tohumu (seeds.txt), ortalama ± std. "
-                   "Yenilemek için: `python degerlendir.py`")
+    # Önce 9. haftanın 30 senaryoluk değerlendirmesi, yoksa 7. haftanın 5 senaryoluk tablosu gösterilir.
+    adaylar = [KOK / "runs" / "degerlendirme_genis", KOK / "belgeler" / "hafta09",
+               KOK / "runs" / "degerlendirme", KOK / "belgeler" / "hafta07"]
+    klasor = next((k for k in adaylar if (k / "ozet.csv").exists()), None)
+    if klasor is not None:
         o = pd.read_csv(klasor / "ozet.csv")
         o = o[o["tur"] == tur]
+        senaryo = int(o["bolum"].min()) if len(o) else 0
+        st.caption(f"Kaynak: `{klasor.relative_to(KOK)}` · ortalama ± std. Yenilemek için: "
+                   "`python degerlendir.py --tohum-dosyasi seeds_genis.txt --cikti degerlendirme_genis` ve "
+                   "`python -m analiz.istatistik --cikti degerlendirme_genis`")
         goster = pd.DataFrame({
             "Yöntem": o["yontem"].map(YONTEM_ADLARI),
             "Net kazanç (TL)": [f"{a:,.0f} ± {b:,.0f}".replace(",", ".") for a, b in zip(o["net_kazanc_tl_ort"], o["net_kazanc_tl_std"].fillna(0))],
@@ -328,7 +331,24 @@ with sekme_test:
             "Döngü (gün)": o["gun_ort"].round(1),
             "n": o["bolum"],
         })
+        if "hasat_f1" in o.columns:                       # 9. hafta: karar ölçütleri
+            goster["Hasat F1"] = o["hasat_f1"].round(2).to_numpy()
+            goster["Hasat zamanlama hatası (gün)"] = o["zamanlama_mae_gun_ort"].round(2).to_numpy()
+            goster["Karar süresi (ms)"] = o["karar_ms_ort"].round(3).to_numpy()
         st.dataframe(goster, hide_index=True, use_container_width=True)
+        kars_yolu = klasor / "istatistik_karsilastirma.csv"
+        if kars_yolu.exists():
+            k = pd.read_csv(kars_yolu)
+            k = k[(k["tur"] == tur) & (k["olcut"] == "net_kazanc_tl")]
+            if len(k):
+                st.markdown(f"**Sabit reçeteye göre net kazanç farkı** ({senaryo} test senaryosu, eşleştirilmiş)")
+                st.dataframe(pd.DataFrame({
+                    "Yöntem": k["yontem"].map(YONTEM_ADLARI),
+                    "Ortalama fark (TL)": k["ortalama_fark"].round(0),
+                    "%95 GA": [f"[{a:,.0f}, {b:,.0f}]".replace(",", ".") for a, b in zip(k["gu_alt"], k["gu_ust"])],
+                    "p (Holm)": k["p_holm"].map(lambda p: "< 0.001" if p < 0.001 else f"{p:.3f}"),
+                    "Anlamlı": k["anlamli"].map({True: "evet", False: "hayır"}),
+                }), hide_index=True, use_container_width=True)
         if (klasor / "karsilastirma.png").exists():
             st.image(str(klasor / "karsilastirma.png"), caption="Üç tür, bütün yöntemler")
     else:

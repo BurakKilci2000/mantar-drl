@@ -21,3 +21,6 @@ runs/
 .ipynb_checkpoints/
 Thumbs.db
 .DS_Store
+
+# Test önbelleği
+.pytest_cache/

@@ -198,6 +198,10 @@ eylem_sinirlari:               # ajanın verebileceği ayar noktası aralıklar�
   bagil_nem: [60.0, 98.0]
   co2_ppm: [500.0, 8000.0]
 
+analiz:                        # 9. hafta: karar ölçütleri (analiz/karar_metrikleri.py)
+  hasat_pencere_gun: 1.0       # doğru hasat penceresi: optimum hasat yaşı ± bu kadar gün
+  tur: varsayim
+
 egitim:                        # PPO; SB3 varsayılanlarına yakın başlangıç değerleri (7. hafta ön deneme)
   algoritma: ppo
   toplam_adim: 200000          # ön deneme; asıl deneyler için artırılacak

@@ -4,24 +4,31 @@
     python degerlendir.py                              # bütün yöntemler, üç tür
     python degerlendir.py --turler istiridye           # tek tür
     python degerlendir.py --yontemler sabit_recete kural_tabanli
+    python degerlendir.py --tohum-dosyasi seeds_genis.txt --cikti degerlendirme_genis   # 9. hafta: 30 senaryo
 
 Yöntemler: sabit_recete, kural_tabanli, ayarlanmis_kural, ppo
   ayarlanmis_kural için önce:  python -m rakipler.ayarlanmis_kural
   ppo için önce:               python egit.py --tur <tür> --tohum <n>   (runs/ppo/<tür>/<n>/model.zip)
   Eksik olan yöntem uyarıyla atlanır.
 
-Test tohumları seeds.txt'den okunur. Her test tohumu aynı dış hava, suş kayması, verimlilik ve
-kontaminasyon rastgeleliğini üretir; yani bütün yöntemler aynı senaryolarla karşılaşır.
+Test tohumları seeds.txt'den (ya da --tohum-dosyasi ile verilen dosyadan) okunur. Her test tohumu aynı
+dış hava, suş kayması, verimlilik ve kontaminasyon rastgeleliğini üretir; yani bütün yöntemler aynı
+senaryolarla karşılaşır.
 
-Çıktılar (runs/degerlendirme/):
+Her bölümde ekonomik ölçütlerin yanında karar ölçütleri (analiz/karar_metrikleri.py: hasat doğruluğu,
+F1, zamanlama hatası, şok gecikmesi, izleme hatası) ve karar verme süresi (ms) de kaydedilir.
+
+Çıktılar (runs/<cikti>/, varsayılan runs/degerlendirme/):
     sonuclar.csv   her yöntem × tür × (eğitim tohumu) × test tohumu için bir satır
     ozet.csv       yöntem × tür için ortalama ve standart sapma
-    ozet.md        rapora konacak tablo
+    ozet.md        rapora konacak tablolar (ekonomik ölçütler, karar ölçütleri)
     karsilastirma.png
+Anlamlılık testleri ve güven aralıkları için: python -m analiz.istatistik --cikti <cikti>
 """
 
 import argparse
 import os
+import time
 from pathlib import Path
 
 import matplotlib
@@ -31,6 +38,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import yaml  # noqa: E402
 
+from analiz.karar_metrikleri import KararIzleyici, mikro_ozet  # noqa: E402
 from mantar_ortami.ortam import TURLER, MantarOrtami  # noqa: E402
 from rakipler.kural_tabanli import KuralTabanli  # noqa: E402
 from rakipler.sabit_recete import SabitRecete  # noqa: E402
@@ -46,14 +54,28 @@ OLCUTLER = {   # sütun → tablodaki başlık
     "ihlal_orani": "İhlal oranı",
     "gun": "Döngü (gün)",
 }
+KARAR_OLCUTLERI = {   # 9. hafta: kararların doğruluğu
+    "zamanlama_mae_gun": "Hasat zamanlama hatası (gün)",
+    "erken_sok": "Erken şok",
+    "sok_gecikme_saat": "Şok gecikmesi (saat)",
+    "sicaklik_rmse_c": "Sıcaklık izleme RMSE (°C)",
+    "nem_rmse": "Nem izleme RMSE (%)",
+    "karar_ms": "Karar süresi (ms)",
+}
 
 
 def bolum_calistir(ortam, politika, tohum: int) -> dict:
     politika.sifirla(tohum)
     gozlem, _ = ortam.reset(seed=tohum)
-    odul, kazanc, bitti = 0.0, 0.0, False
+    izleyici = KararIzleyici(ortam)
+    odul, kazanc, bitti, sureler = 0.0, 0.0, False, []
     while not bitti:
-        gozlem, r, terminated, truncated, bilgi = ortam.step(politika.eylem_sec(gozlem))
+        t0 = time.perf_counter()
+        eylem = politika.eylem_sec(gozlem)
+        sureler.append(time.perf_counter() - t0)
+        izleyici.once(eylem)
+        gozlem, r, terminated, truncated, bilgi = ortam.step(eylem)
+        izleyici.sonra(bilgi)
         odul += r
         kazanc += bilgi["odul_tl"]
         bitti = terminated or truncated
@@ -62,7 +84,9 @@ def bolum_calistir(ortam, politika, tohum: int) -> dict:
     return {**z, "odul": odul, "net_kazanc_tl": kazanc,
             "kwh_kg": z["kwh_kg"] if hasat_var else float("nan"),        # hasat yoksa tanımsız
             "su_l_kg": z["su_l"] / z["hasat_kg"] if hasat_var else float("nan"),
-            "hasatsiz": not hasat_var, "kesildi": bool(truncated)}
+            "hasatsiz": not hasat_var, "kesildi": bool(truncated),
+            **izleyici.ozet(),
+            "karar_ms": 1000.0 * float(np.mean(sureler)), "karar_ms_maks": 1000.0 * float(np.max(sureler))}
 
 
 def politikalar(yontem: str, ortam, tur: str, kayit_kok: Path):
@@ -85,27 +109,48 @@ def politikalar(yontem: str, ortam, tur: str, kayit_kok: Path):
 
 
 def ozetle(df: pd.DataFrame) -> pd.DataFrame:
-    g = df.groupby(["tur", "yontem"], sort=False)[list(OLCUTLER)]
+    anahtar = ["tur", "yontem"]
+    sutunlar = list(OLCUTLER) + [k for k in KARAR_OLCUTLERI if k in df.columns]
+    g = df.groupby(anahtar, sort=False)[sutunlar]
     ozet = g.mean().add_suffix("_ort").join(g.std(ddof=1).add_suffix("_std"))
     ozet["bolum"] = g.size()
-    ozet["hasatsiz_bolum"] = df.groupby(["tur", "yontem"], sort=False)["hasatsiz"].sum()
+    ozet["hasatsiz_bolum"] = df.groupby(anahtar, sort=False)["hasatsiz"].sum()
+    if "hasat_tp" in df.columns:                          # hasat sınıflandırması: mikro ortalama
+        mikro = df.groupby(anahtar, sort=False).apply(lambda x: pd.Series(mikro_ozet(x)), include_groups=False)
+        ozet = ozet.join(mikro)
     return ozet.reset_index()
+
+
+def _hucre(ort: float, std: float) -> str:
+    if np.isnan(ort):
+        return "–"
+    basamak = 0 if abs(ort) >= 100 else (2 if abs(ort) < 10 else 1)
+    return f"{ort:.{basamak}f} ± {0 if np.isnan(std) else std:.{basamak}f}"
 
 
 def markdown_tablo(ozet: pd.DataFrame) -> str:
     satirlar = ["| Tür | Yöntem | " + " | ".join(OLCUTLER.values()) + " | n |",
                 "|---|---|" + "---|" * (len(OLCUTLER) + 1)]
     for _, r in ozet.iterrows():
-        hucre = []
-        for k in OLCUTLER:
-            ort, std = r[f"{k}_ort"], r[f"{k}_std"]
-            basamak = 0 if abs(ort) >= 100 else (2 if abs(ort) < 10 else 1)
-            hucre.append(f"{ort:.{basamak}f} ± {0 if np.isnan(std) else std:.{basamak}f}")
+        hucre = [_hucre(r[f"{k}_ort"], r[f"{k}_std"]) for k in OLCUTLER]
         satirlar.append(f"| {r['tur']} | {r['yontem']} | " + " | ".join(hucre) + f" | {int(r['bolum'])} |")
     satirlar.append("\nOrtalama ± standart sapma; n = bölüm sayısı (ppo için eğitim tohumu × test tohumu).")
     for _, r in ozet[ozet["hasatsiz_bolum"] > 0].iterrows():
         satirlar.append(f"{r['tur']} / {r['yontem']}: {int(r['hasatsiz_bolum'])} bölümde hiç hasat yok "
                         "(kWh/kg ve L/kg bu bölümler dışarıda bırakılarak hesaplandı).")
+    if "hasat_f1" in ozet.columns:
+        satirlar += ["", "**Karar ölçütleri**", "",
+                     "| Tür | Yöntem | Hasat doğruluğu | Kesinlik | Duyarlılık | F1 | "
+                     + " | ".join(KARAR_OLCUTLERI.values()) + " |",
+                     "|---|---|---|---|---|---|" + "---|" * len(KARAR_OLCUTLERI)]
+        for _, r in ozet.iterrows():
+            sinif = [("–" if np.isnan(r[k]) else f"{r[k]:.2f}")
+                     for k in ["hasat_dogruluk", "hasat_kesinlik", "hasat_duyarlilik", "hasat_f1"]]
+            karar = [_hucre(r[f"{k}_ort"], r[f"{k}_std"]) for k in KARAR_OLCUTLERI]
+            satirlar.append(f"| {r['tur']} | {r['yontem']} | " + " | ".join(sinif + karar) + " |")
+        satirlar.append("\nHasat ölçütleri dalga bazlıdır ve bütün bölümlerin TP/FP/FN toplamından hesaplanır "
+                        "(doğru pencere: optimum hasat yaşı ± config.yaml → analiz.hasat_pencere_gun). "
+                        "Tanımlar: analiz/karar_metrikleri.py.")
     return "\n".join(satirlar)
 
 
@@ -126,13 +171,13 @@ def grafik(ozet: pd.DataFrame, yol: Path) -> None:
     fig.tight_layout(); fig.savefig(yol, dpi=130); plt.close(fig)
 
 
-def calistir(yontemler, turler) -> pd.DataFrame:
+def calistir(yontemler, turler, tohum_dosyasi: str = "seeds.txt", cikti_adi: str = "degerlendirme") -> pd.DataFrame:
     with open("config.yaml", encoding="utf-8") as f:
         ayarlar = yaml.safe_load(f)
-    with open("seeds.txt", encoding="utf-8") as f:
+    with open(tohum_dosyasi, encoding="utf-8") as f:
         test_tohumlari = [int(s) for s in f.read().split()]
     kayit_kok = Path(os.environ.get("MANTAR_RUNS_DIR", "runs"))
-    cikti = kayit_kok / "degerlendirme"
+    cikti = kayit_kok / cikti_adi
     cikti.mkdir(parents=True, exist_ok=True)
 
     satirlar = []
@@ -162,5 +207,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Yöntemleri test tohumlarında karşılaştırır")
     ap.add_argument("--yontemler", nargs="+", default=YONTEMLER, choices=YONTEMLER)
     ap.add_argument("--turler", nargs="+", default=TURLER, choices=TURLER)
+    ap.add_argument("--tohum-dosyasi", default="seeds.txt", help="test tohumları (varsayılan: seeds.txt, 0–4)")
+    ap.add_argument("--cikti", default="degerlendirme", help="runs/ altındaki çıktı klasörü")
     a = ap.parse_args()
-    calistir(a.yontemler, a.turler)
+    calistir(a.yontemler, a.turler, a.tohum_dosyasi, a.cikti)

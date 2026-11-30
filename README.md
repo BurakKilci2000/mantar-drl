@@ -21,12 +21,14 @@ mantar-drl/
 ├── ajanlar/           K2 · PPO (ve hedeflenen SAC) ajanı
 ├── rakipler/          K3 · Sabit reçete + PID, kural tabanlı ve ayarlanmış kural kontrolcüleri
 ├── raporlama/         K4 · Kayıtlardan grafik ve özet tablo üreten betikler
+├── analiz/            9. hafta · Karar ölçütleri (doğruluk, F1), istatistik testleri, gecikme, kayıp eğrileri
+├── testler/           9. hafta · Sistem entegrasyon testleri (pytest)
 ├── arayuz/            K5 · Streamlit arayüzü
 ├── veri/              Gerçek veri setlerini okuyan ve temizleyen modüller (Duman 2024)
 ├── betikler/          Tek seferlik çalıştırılan betikler (veri temizleme, EDA, demo)
 ├── belgeler/          Literatür özeti, yöntem dokümanı ve raporlar
 ├── config.yaml        Tüm parametreler ve kaynakları (kodda sabit değer bulunmaz)
-├── seeds.txt          Deneylerde kullanılan rastgele tohumlar
+├── seeds.txt          Test tohumları (0–4); seeds_genis.txt: istatistik için 30 senaryo (0–29)
 ├── egit.py            Eğitim betiği
 └── degerlendir.py     Değerlendirme betiği
 ```
@@ -43,6 +45,11 @@ Eğitim ve değerlendirme kayıtları `runs/` klasörüne yazılır; bu klasör 
 python -m rakipler.ayarlanmis_kural          # ayarlanmış kuralın parametreleri (≈10 dk)
 python egit.py --tur istiridye --tohum 0     # PPO eğitimi (200 bin adım ≈4 dk, CPU)
 python degerlendir.py                        # bütün yöntemler × 3 tür × 5 test tohumu
+python degerlendir.py --tohum-dosyasi seeds_genis.txt --cikti degerlendirme_genis   # 30 senaryo
+python -m analiz.istatistik --cikti degerlendirme_genis   # güven aralıkları ve anlamlılık testleri
+python -m analiz.egitim_ozeti                # PPO kayıp eğrileri
+python -m analiz.gecikme                     # karar süresi (ms)
+python -m pytest                             # sistem entegrasyon testleri
 python -m betikler.duman_karsilastir         # simülasyon süreleri ↔ Duman 2024 gerçek veri
 streamlit run arayuz/uygulama.py             # arayüz (http://localhost:8501)
 ```
@@ -58,3 +65,4 @@ Ayrıntılı adımlar için: [04_Kurulum/README.md](04_Kurulum/README.md)
 - [x] K3 · Karşılaştırma modülü (sabit reçete, kural tabanlı, ayarlanmış kural; sonuçlar: belgeler/hafta07/)
 - [~] K4 · Raporlama modülü (raporlama/bolum_kaydi.py; özet tablolar degerlendir.py içinde)
 - [~] K5 · Etkileşimli arayüz (ilk prototip: döngü izleme, yöntem karşılaştırma, test sonuçları)
+- [x] 9. hafta · Karar ölçütleri, istatistiksel karşılaştırma, kayıp ve gecikme ölçümleri, entegrasyon testleri (belgeler/hafta09/)
