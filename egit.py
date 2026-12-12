@@ -3,6 +3,13 @@
 Çalıştırma (proje kök klasöründen):
     python egit.py --tur istiridye --tohum 0
     python egit.py --tur istiridye --tohum 0 --adim 50000     # kısa deneme
+    python egit.py --tur shiitake --tohum 0 --eylem ayrik     # 10. hafta: ayrık kararlar + maske
+    python egit.py --tur shiitake --tohum 0 --eylem iklim     # 10. hafta: yalnız iklim, hasat kuralla
+
+Eylem biçimleri (ayrıntı: ajanlar/ayrik.py):
+    surekli  Box(5), şok ve hasat eşiklemeyle (9. hafta)          → runs/ppo/<tür>/<tohum>/
+    ayrik    MultiDiscrete, maskeli, MaskablePPO                    → runs/ppo_ayrik/<tür>/<tohum>/
+    iklim    yalnız iklim ajanda, şok ve hasat sabit reçeteyle      → runs/ppo_iklim/<tür>/<tohum>/
 
 Ayarlar config.yaml → egitim bölümünden okunur; --adim verilirse toplam_adim'in yerine geçer.
 Kayıtlar: runs/ppo/<tür>/<tohum>/
@@ -30,6 +37,8 @@ from stable_baselines3 import PPO  # noqa: E402
 from stable_baselines3.common.logger import configure  # noqa: E402
 from stable_baselines3.common.monitor import Monitor  # noqa: E402
 
+from ajanlar.ayrik import (VARSAYILAN_KADEME, VARSAYILAN_OLASILIK, AyrikEylem,  # noqa: E402
+                           karar_olasiliklarini_baslat)
 from ajanlar.sarmalayici import DuzEylem  # noqa: E402
 from mantar_ortami.ortam import MantarOrtami  # noqa: E402
 
@@ -79,31 +88,53 @@ def kayip_egrisi_ciz(ilerleme_csv: Path, cikti: Path, tur: str) -> None:
     fig.tight_layout(); fig.savefig(cikti, dpi=120); plt.close(fig)
 
 
-def egit(tur: str, tohum: int, adim: int | None = None) -> Path:
+KLASOR = {"surekli": "ppo", "ayrik": "ppo_ayrik", "iklim": "ppo_iklim"}
+
+
+def klasor_adi(eylem: str, ek: str | None = None) -> str:
+    """runs/ altındaki yöntem klasörü; ek verilirse eski modellerin üzerine yazılmaz (ör. ppo_iklim_uzun)."""
+    return KLASOR[eylem] + (f"_{ek}" if ek else "")
+
+
+def egit(tur: str, tohum: int, adim: int | None = None, eylem: str = "surekli", ek: str | None = None) -> Path:
     with open("config.yaml", encoding="utf-8") as f:
         ayarlar = yaml.safe_load(f)
     e = ayarlar["egitim"]
     toplam_adim = adim or e["toplam_adim"]
-    klasor = Path(os.environ.get("MANTAR_RUNS_DIR", "runs")) / "ppo" / tur / str(tohum)
+    klasor = Path(os.environ.get("MANTAR_RUNS_DIR", "runs")) / klasor_adi(eylem, ek) / tur / str(tohum)
     klasor.mkdir(parents=True, exist_ok=True)
+    kademe = e.get("iklim_kademe", VARSAYILAN_KADEME)
+    olasilik = {**VARSAYILAN_OLASILIK, **(e.get("baslangic_olasiligi") or {})}
 
-    ortam = Monitor(DuzEylem(MantarOrtami(ayarlar, tur=tur)), str(klasor / "izleme"))
-    ortam.reset(seed=10_000 + tohum)
-    model = PPO("MlpPolicy", ortam, learning_rate=e["ogrenme_orani"], n_steps=e["n_steps"],
-                batch_size=e["batch_size"], n_epochs=e["n_epochs"], gamma=e["gamma"],
-                gae_lambda=e["gae_lambda"], clip_range=e["clip_eps"], ent_coef=e["ent_coef"],
-                seed=tohum, device=os.environ.get("MANTAR_DEVICE", "cpu"), verbose=0)
+    hiper = dict(learning_rate=e["ogrenme_orani"], n_steps=e["n_steps"], batch_size=e["batch_size"],
+                 n_epochs=e["n_epochs"], gamma=e["gamma"], gae_lambda=e["gae_lambda"], clip_range=e["clip_eps"],
+                 ent_coef=e["ent_coef"], seed=tohum, device=os.environ.get("MANTAR_DEVICE", "cpu"), verbose=0)
+    if eylem == "surekli":
+        ortam = Monitor(DuzEylem(MantarOrtami(ayarlar, tur=tur)), str(klasor / "izleme"))
+        ortam.reset(seed=10_000 + tohum)
+        model = PPO("MlpPolicy", ortam, **hiper)
+    else:
+        from sb3_contrib import MaskablePPO
+        ortam = AyrikEylem(Monitor(MantarOrtami(ayarlar, tur=tur), str(klasor / "izleme")), kademe, eylem)
+        ortam.reset(seed=10_000 + tohum)
+        model = MaskablePPO("MlpPolicy", ortam, **hiper)
+        if eylem == "ayrik":
+            karar_olasiliklarini_baslat(model, kademe, olasilik["sok"], olasilik["hasat"])
     model.set_logger(configure(str(klasor), ["csv"]))     # kayıplar → klasor/progress.csv
     t0 = time.time()
     model.learn(total_timesteps=toplam_adim, progress_bar=False)
     sure = time.time() - t0
     model.save(klasor / "model")
     with open(klasor / "ayarlar.yaml", "w", encoding="utf-8") as f:
-        yaml.safe_dump({"tur": tur, "tohum": tohum, "toplam_adim": toplam_adim, "sure_s": round(sure, 1),
-                        "egitim": e}, f, allow_unicode=True, sort_keys=False)
+        bilgi = {"tur": tur, "tohum": tohum, "eylem": eylem, "toplam_adim": toplam_adim, "sure_s": round(sure, 1)}
+        if eylem != "surekli":
+            bilgi["iklim_kademe"] = kademe
+        if eylem == "ayrik":
+            bilgi["baslangic_olasiligi"] = olasilik
+        yaml.safe_dump({**bilgi, "egitim": e}, f, allow_unicode=True, sort_keys=False)
     egitim_egrisi_ciz(klasor / "izleme.monitor.csv", klasor / "egitim_egrisi.png", tur)
     kayip_egrisi_ciz(klasor / "progress.csv", klasor / "kayip_egrileri.png", tur)
-    print(f"{tur} tohum {tohum}: {toplam_adim} adım, {sure:.0f} s → {klasor / 'model.zip'}")
+    print(f"{klasor_adi(eylem, ek)} {tur} tohum {tohum}: {toplam_adim} adım, {sure:.0f} s → {klasor / 'model.zip'}")
     return klasor / "model.zip"
 
 
@@ -112,5 +143,7 @@ if __name__ == "__main__":
     ap.add_argument("--tur", default="istiridye", choices=["istiridye", "shiitake", "aslan_yelesi"])
     ap.add_argument("--tohum", type=int, default=0)
     ap.add_argument("--adim", type=int, default=None, help="toplam eğitim adımı (varsayılan: config.yaml)")
+    ap.add_argument("--eylem", default="surekli", choices=list(KLASOR), help="eylem biçimi (ajanlar/ayrik.py)")
+    ap.add_argument("--ek", default=None, help="klasör eki: runs/<yöntem>_<ek>/ (ör. uzun eğitim için 'uzun')")
     a = ap.parse_args()
-    egit(a.tur, a.tohum, a.adim)
+    egit(a.tur, a.tohum, a.adim, a.eylem, a.ek)

@@ -25,16 +25,16 @@ turler:
     bn_daralma: 1.0
     co2_orani: 0.6
     hasat_esigi: 0.9
-    dogrulama_odulu: 191.974
+    dogrulama_odulu: 407.234
   shiitake:
     t_daralma: 0.5
     bn_daralma: 0.0
     co2_orani: 0.8
     hasat_esigi: 0.9
-    dogrulama_odulu: 130.72
+    dogrulama_odulu: 316.146
   aslan_yelesi:
-    t_daralma: 0.75
+    t_daralma: 0.5
     bn_daralma: 0.0
-    co2_orani: 0.8
+    co2_orani: 1.0
     hasat_esigi: 0.9
-    dogrulama_odulu: 103.164
+    dogrulama_odulu: 72.998

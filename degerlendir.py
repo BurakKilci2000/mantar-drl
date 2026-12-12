@@ -5,11 +5,15 @@
     python degerlendir.py --turler istiridye           # tek tür
     python degerlendir.py --yontemler sabit_recete kural_tabanli
     python degerlendir.py --tohum-dosyasi seeds_genis.txt --cikti degerlendirme_genis   # 9. hafta: 30 senaryo
+    python degerlendir.py --tohum-dosyasi seeds_dogrulama.txt --cikti dogrulama_belirlenimci \
+        --yontemler ppo_ayrik ppo_iklim ppo_ayrik_belirlenimci ppo_iklim_belirlenimci   # 10. hafta
 
 Yöntemler: sabit_recete, kural_tabanli, ayarlanmis_kural, ppo
   ayarlanmis_kural için önce:  python -m rakipler.ayarlanmis_kural
   ppo için önce:               python egit.py --tur <tür> --tohum <n>   (runs/ppo/<tür>/<n>/model.zip)
   Eksik olan yöntem uyarıyla atlanır.
+  ppo_ayrik_belirlenimci, ppo_iklim_belirlenimci: aynı modeller, eylem örneklenmeden seçilir. Hangisinin
+  test senaryolarında kullanılacağı yalnız doğrulama tohumlarında (seeds_dogrulama.txt, 100–109) seçilir.
 
 Test tohumları seeds.txt'den (ya da --tohum-dosyasi ile verilen dosyadan) okunur. Her test tohumu aynı
 dış hava, suş kayması, verimlilik ve kontaminasyon rastgeleliğini üretir; yani bütün yöntemler aynı
@@ -43,7 +47,10 @@ from mantar_ortami.ortam import TURLER, MantarOrtami  # noqa: E402
 from rakipler.kural_tabanli import KuralTabanli  # noqa: E402
 from rakipler.sabit_recete import SabitRecete  # noqa: E402
 
-YONTEMLER = ["sabit_recete", "kural_tabanli", "ayarlanmis_kural", "ppo"]
+YONTEMLER = ["sabit_recete", "kural_tabanli", "ayarlanmis_kural", "ppo", "ppo_ayrik", "ppo_iklim",
+             "ppo_ayrik_belirlenimci", "ppo_iklim_belirlenimci",
+             "ppo_iklim_uzun", "ppo_iklim_uzun_belirlenimci"]   # 10. hafta: shiitake uzun eğitim (egit.py --ek uzun)
+BELIRLENIMCI_EK = "_belirlenimci"   # 10. hafta: aynı model, eylem örneklenmeden (en olası eylem) seçilir
 OLCUTLER = {   # sütun → tablodaki başlık
     "net_kazanc_tl": "Net kazanç (TL)",
     "hasat_kg": "Hasat (kg)",
@@ -99,13 +106,21 @@ def politikalar(yontem: str, ortam, tur: str, kayit_kok: Path):
         from rakipler.ayarlanmis_kural import parametreleri_oku
         p = parametreleri_oku()[tur]
         yield -1, KuralTabanli(ortam, {k: v for k, v in p.items() if k != "dogrulama_odulu"})
-    elif yontem == "ppo":
+    elif yontem.startswith("ppo"):   # ppo (9. hafta, eşikleme), ppo_ayrik, ppo_iklim (10. hafta)
         from ajanlar.ppo_ajani import PPOAjani
-        modeller = sorted((kayit_kok / "ppo" / tur).glob("*/model.zip"))
+        klasor, belirlenimci = ppo_ayari(yontem)
+        modeller = sorted((kayit_kok / klasor / tur).glob("*/model.zip"))
         if not modeller:
-            raise FileNotFoundError(f"runs/ppo/{tur}/ altında model yok")
+            raise FileNotFoundError(f"runs/{klasor}/{tur}/ altında model yok")
         for m in modeller:
-            yield int(m.parent.name), PPOAjani(m)
+            yield int(m.parent.name), PPOAjani(m, ortam, belirlenimci=belirlenimci)
+
+
+def ppo_ayari(yontem: str) -> tuple[str, bool]:
+    """"ppo_iklim_belirlenimci" → ("ppo_iklim", True): model klasörü ve eylem seçme biçimi."""
+    if yontem.endswith(BELIRLENIMCI_EK):
+        return yontem[: -len(BELIRLENIMCI_EK)], True
+    return yontem, False
 
 
 def ozetle(df: pd.DataFrame) -> pd.DataFrame:
@@ -171,9 +186,12 @@ def grafik(ozet: pd.DataFrame, yol: Path) -> None:
     fig.tight_layout(); fig.savefig(yol, dpi=130); plt.close(fig)
 
 
-def calistir(yontemler, turler, tohum_dosyasi: str = "seeds.txt", cikti_adi: str = "degerlendirme") -> pd.DataFrame:
-    with open("config.yaml", encoding="utf-8") as f:
-        ayarlar = yaml.safe_load(f)
+def calistir(yontemler, turler, tohum_dosyasi: str = "seeds.txt", cikti_adi: str = "degerlendirme",
+             ayarlar: dict | None = None) -> pd.DataFrame:
+    """ayarlar verilmezse config.yaml okunur (duyarlılık analizi değiştirilmiş ayarlarla çağırır)."""
+    if ayarlar is None:
+        with open("config.yaml", encoding="utf-8") as f:
+            ayarlar = yaml.safe_load(f)
     with open(tohum_dosyasi, encoding="utf-8") as f:
         test_tohumlari = [int(s) for s in f.read().split()]
     kayit_kok = Path(os.environ.get("MANTAR_RUNS_DIR", "runs"))

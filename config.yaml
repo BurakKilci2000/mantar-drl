@@ -153,7 +153,7 @@ turler:
       co2_sekil_bozulma_ppm: 10000.0  # varsayım (kaynak aranacak)
       kaynak: "[H1] s. 2; [H2] s. 3; [H3]"
     biyoloji:
-      biyolojik_verimlilik: [0.30, 0.85]  # [H1] %18–32 (2 dalga) ... [H3] %83–85; [H2]'den türetilmiş 1. dalga %48–69
+      biyolojik_verimlilik: [0.14, 0.32]  # [H1] Tablo 3: H. erinaceus izolatları %14,4–32,2. [H2] kendi BE değeri %3,75–27,19 (türetilmiş %48–69 makalenin kendi BE değeriyle çelişiyor); [H3] yalnız özet, kullanılmadı
       dalga_paylari: [0.65, 0.35]         # 2 dalga: [H1] s. 2; paylar varsayım
       pin_gun: 20.0                       # taslak oluşumu 17–28 gün: [H2] s. 3 ([H1]'de daha kısa)
       buyume_gun: 8.0                     # 7–10 gün: [H2] s. 3
@@ -174,7 +174,11 @@ risk:                          # kontaminasyon tehlike oranı (günlük olasıl�
   tur: varsayim
 
 ekonomi:                       # TODO: güncel tarifelerden alınacak (tarih ve kaynakla)
-  mantar_tl_kg: 60.0
+  mantar_tl_kg: 120.0
+  fiyat_senaryolari: # TL/kg; Kocaeli hali istiridye toptan fiyatları (pazar araştırması, 16.11.2026)
+    dusuk: 75.0                # 31.08.2026 alt sınır
+    orta: 120.0                # 29.09 ve 07.10.2026 alt sınır
+    yuksek: 170.0              # 31.08–07.10.2026 üst sınır
   elektrik_tl_kwh: 4.0
   su_tl_litre: 0.05
   tur: gecici

@@ -35,22 +35,23 @@ PANELLER = {
 TUR_RENK = {"istiridye": "#1F77B4", "shiitake": "#8C564B", "aslan_yelesi": "#FF7F0E"}
 
 
-def oku(kayit_kok: Path) -> pd.DataFrame:
+def oku(kayit_kok: Path, klasor: str = "ppo") -> pd.DataFrame:
     parcalar = []
-    for yol in sorted((kayit_kok / "ppo").glob("*/*/progress.csv")):
+    for yol in sorted((kayit_kok / klasor).glob("*/*/progress.csv")):
         df = pd.read_csv(yol)
         df["tur"], df["tohum"] = yol.parent.parent.name, int(yol.parent.name)
         parcalar.append(df)
     return pd.concat(parcalar, ignore_index=True) if parcalar else pd.DataFrame()
 
 
-def calistir() -> pd.DataFrame:
+def calistir(klasor: str = "ppo") -> pd.DataFrame:
+    """klasor: ppo (9. hafta, eşikleme), ppo_ayrik ya da ppo_iklim (10. hafta)."""
     kayit_kok = Path(os.environ.get("MANTAR_RUNS_DIR", "runs"))
-    df = oku(kayit_kok)
+    df = oku(kayit_kok, klasor)
     if df.empty:
-        print("runs/ppo altında progress.csv yok. Önce: python egit.py --tur istiridye --tohum 0")
+        print(f"runs/{klasor} altında progress.csv yok. Önce: python egit.py --tur istiridye --tohum 0")
         return df
-    cikti = kayit_kok / "egitim_ozeti"
+    cikti = kayit_kok / ("egitim_ozeti" if klasor == "ppo" else f"egitim_ozeti_{klasor}")
     cikti.mkdir(parents=True, exist_ok=True)
 
     fig, eksenler = plt.subplots(2, 3, figsize=(14, 7))
@@ -61,7 +62,7 @@ def calistir() -> pd.DataFrame:
                     label=tur if tohum == df[df["tur"] == tur]["tohum"].min() else None)
         ax.set_title(baslik, fontsize=10); ax.set_xlabel("Eğitim adımı", fontsize=8); ax.tick_params(labelsize=8)
     eksenler.flat[0].legend(fontsize=8)
-    fig.suptitle("PPO eğitimi: ödül ve kayıplar (her çizgi bir eğitim tohumu)")
+    fig.suptitle(f"{klasor} eğitimi: ödül ve kayıplar (her çizgi bir eğitim tohumu)")
     fig.tight_layout(); fig.savefig(cikti / "kayiplar.png", dpi=130); plt.close(fig)
 
     satirlar = []
@@ -83,4 +84,7 @@ def calistir() -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    calistir()
+    import argparse
+    ap = argparse.ArgumentParser(description="PPO eğitim özeti")
+    ap.add_argument("--yontem", default="ppo", choices=["ppo", "ppo_ayrik", "ppo_iklim", "ppo_iklim_uzun"])
+    calistir(ap.parse_args().yontem)

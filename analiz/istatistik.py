@@ -150,11 +150,11 @@ def analiz_et(sonuclar: pd.DataFrame, referans: str, tohum: int = 0):
 
 
 def ppo_tohum_sagligi(sonuclar: pd.DataFrame) -> pd.DataFrame:
-    ppo = sonuclar[sonuclar["yontem"] == "ppo"]
+    ppo = sonuclar[sonuclar["yontem"].astype(str).str.startswith("ppo")]
     if ppo.empty:
         return pd.DataFrame()
-    t = ppo.groupby(["tur", "egitim_tohumu"])["net_kazanc_tl"].mean().reset_index()
-    return t.groupby("tur")["net_kazanc_tl"].agg(["count", "mean", "min", "max", "std"]).reset_index().rename(
+    t = ppo.groupby(["yontem", "tur", "egitim_tohumu"])["net_kazanc_tl"].mean().reset_index()
+    return t.groupby(["yontem", "tur"])["net_kazanc_tl"].agg(["count", "mean", "min", "max", "std"]).reset_index().rename(
         columns={"count": "egitim_tohumu", "mean": "ortalama", "min": "en_kotu", "max": "en_iyi"})
 
 
@@ -207,10 +207,10 @@ def markdown(gu: pd.DataFrame, kars: pd.DataFrame, saglik: pd.DataFrame, referan
                      f"{_sayi(r['d_z'], 2)} | {sonuc} |")
     if not saglik.empty:
         s += ["", "## PPO eğitim tohumu sağlamlığı (net kazanç, TL)", "",
-              "| Tür | Eğitim tohumu sayısı | Ortalama | En kötü tohum | En iyi tohum | Tohumlar arası std |",
-              "|---|---|---|---|---|---|"]
+              "| Tür | Yöntem | Eğitim tohumu sayısı | Ortalama | En kötü tohum | En iyi tohum | Tohumlar arası std |",
+              "|---|---|---|---|---|---|---|"]
         for _, r in saglik.iterrows():
-            s.append(f"| {r['tur']} | {int(r['egitim_tohumu'])} | {_sayi(r['ortalama'])} | {_sayi(r['en_kotu'])} | "
+            s.append(f"| {r['tur']} | {r['yontem']} | {int(r['egitim_tohumu'])} | {_sayi(r['ortalama'])} | {_sayi(r['en_kotu'])} | "
                      f"{_sayi(r['en_iyi'])} | {_sayi(r['std'])} |")
     return "\n".join(s)
 
