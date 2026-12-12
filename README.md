@@ -30,7 +30,11 @@ mantar-drl/
 ├── config.yaml        Tüm parametreler ve kaynakları (kodda sabit değer bulunmaz)
 ├── seeds.txt          Test tohumları (0–4); seeds_genis.txt: istatistik için 30 senaryo (0–29)
 ├── egit.py            Eğitim betiği
-└── degerlendir.py     Değerlendirme betiği
+├── degerlendir.py     Değerlendirme betiği
+├── Dockerfile         Docker imajı (Python 3.10, CPU)
+├── compose.yaml       Arayüz, testler ve deney servisleri
+├── LICENSE            MIT lisansı
+└── UCUNCU_TARAF_LISANSLARI.md   Kitaplık ve veri lisansları
 ```
 
 Kodda sınıf, fonksiyon ve değişken adları Türkçedir (ASCII harflerle: ı→i, ş→s, ğ→g, ü→u, ö→o, ç→c).
@@ -58,11 +62,20 @@ streamlit run arayuz/uygulama.py             # arayüz (http://localhost:8501)
 
 Ayrıntılı adımlar için: [04_Kurulum/README.md](04_Kurulum/README.md)
 
+Docker ile arayüzü açmak için `docker compose up --build` yeterlidir (http://localhost:8501).
+Testler: `docker compose --profile araclar run --rm testler`
+
 ## Durum
 
 - [~] K1 · Simülasyon ortamı (sürüm 0.2: üç tür; parametre kaynakları belgeler/parametre_kaynaklari.md)
-- [~] K2 · Eğitim ve değerlendirme hattı (egit.py ve degerlendir.py çalışıyor; istiridyede 200 bin adımlık PPO ön denemesi)
+- [x] K2 · Eğitim ve değerlendirme hattı (üç türde ayrık ve yalnız iklim PPO, 200 bin adım; 30 senaryoluk değerlendirme)
 - [x] K3 · Karşılaştırma modülü (sabit reçete, kural tabanlı, ayarlanmış kural; sonuçlar: belgeler/hafta07/)
 - [~] K4 · Raporlama modülü (raporlama/bolum_kaydi.py; özet tablolar degerlendir.py içinde)
 - [~] K5 · Etkileşimli arayüz (ilk prototip: döngü izleme, yöntem karşılaştırma, test sonuçları)
 - [x] 9. hafta · Karar ölçütleri, istatistiksel karşılaştırma, kayıp ve gecikme ölçümleri, entegrasyon testleri (belgeler/hafta09/)
+- [x] 10–11. hafta · Belirlenimci değerlendirme seçimi, duyarlılık analizi, tanı grafikleri (analiz/)
+- [x] 12. hafta · Docker Compose, kurulum kılavuzu ve lisans dosyaları
+
+## Lisans
+
+Kod MIT lisansıyla yayımlanmıştır (LICENSE). Kullanılan kitaplıkların ve verinin lisansları: UCUNCU_TARAF_LISANSLARI.md

@@ -1,3 +1,5 @@
+# mantar-drl bağımlılıkları; sürümler raporun sonuçlarının üretildiği ortamla aynıdır (Python 3.10).
+# PPO sonuçları PyTorch sürümüne duyarlıdır, sürümleri değiştirmeyin.
 numpy==1.26.4
 pandas==2.2.2
 matplotlib==3.9.0
@@ -5,7 +7,8 @@ gymnasium==0.29.1
 pyyaml==6.0.1
 streamlit==1.36.0
 torch==2.3.1
-openpyxl
+openpyxl==3.1.5
 stable-baselines3==2.3.2
+sb3-contrib==2.3.0           # 10. hafta: MaskablePPO (ayrık eylem + eylem maskesi)
 scipy==1.13.1
 pytest==8.2.2

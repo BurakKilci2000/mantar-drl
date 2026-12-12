@@ -1,0 +1,35 @@
+# mantar-drl · Docker Compose (12. hafta)
+#
+#   docker compose up --build                       arayüz: http://localhost:8501
+#   docker compose run --rm testler                 hızlı testler (yavaş eğitim testleri hariç)
+#   docker compose run --rm deney egit.py --tur istiridye --tohum 0 --eylem iklim
+#   docker compose run --rm deney degerlendir.py --tohum-dosyasi seeds_genis.txt --cikti degerlendirme_genis_b
+#   docker compose run --rm deney -m analiz.istatistik --cikti degerlendirme_genis_b
+#
+# Eğitim ve değerlendirme kayıtları bilgisayardaki ./runs klasörüne yazılır; kapsayıcı silinse de kalır.
+
+services:
+  panel:
+    build: .
+    image: mantar-drl:latest
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./runs:/uygulama/runs
+
+  testler:
+    image: mantar-drl:latest
+    build: .
+    profiles: ["araclar"]
+    volumes:
+      - ./runs:/uygulama/runs
+    command: ["python", "-m", "pytest", "-q", "-m", "not yavas"]
+
+  deney:
+    image: mantar-drl:latest
+    build: .
+    profiles: ["araclar"]
+    volumes:
+      - ./runs:/uygulama/runs
+    entrypoint: ["python"]
+    command: ["egit.py", "--help"]

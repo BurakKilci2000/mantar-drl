@@ -24,3 +24,6 @@ Thumbs.db
 
 # Test önbelleği
 .pytest_cache/
+
+bulgular_veri.zip
+runs_yedek_*/
