@@ -133,7 +133,9 @@ python -m betikler.duman_karsilastir
 
 ## 6. Sorun giderme
 
-- **`pip install` torch'ta takılıyor ya da çok büyük dosya indiriyor:** Linux'ta `pip install torch==2.3.1 --index-url https://download.pytorch.org/whl/cpu` ile önce CPU sürümünü kurun, sonra `requirements.txt`'yi kurun.
+- **`pip install` torch'ta takılıyor ya da çok büyük dosya indiriyor:** Linux'ta `pip install "torch==2.3.1+cpu" --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple` ile önce CPU sürümünü kurun, sonra `requirements.txt`'yi kurun.
+- **Docker Desktop açılırken "WSL not installed" uyarısı:** Yönetici olarak açılan PowerShell'de `wsl --install --no-distribution` çalıştırın, bilgisayarı yeniden başlatın.
+- **Tarayıcı `0.0.0.0:8501` adresini açmıyor:** Bu adres kapsayıcının içinden görünen adrestir. Tarayıcıya http://localhost:8501 yazın.
 - **`'Get-ChildItem' is not recognized`:** Komut klasik komut isteminde (cmd) çalıştırılmış. PowerShell açın.
 - **Arayüz açılmıyor (8501 portu dolu):** `streamlit run arayuz/uygulama.py --server.port 8502` ya da `compose.yaml`'da `"8502:8501"`.
 - **PPO sonuçları rapordakinden biraz farklı:** PyTorch ve NumPy sürümleri `requirements.txt`'dekinden farklıysa sayılar küçük farklarla değişebilir. Kural tabanlı yöntemlerin sonuçları sürümden bağımsızdır.

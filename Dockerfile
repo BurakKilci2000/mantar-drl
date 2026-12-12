@@ -13,8 +13,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /uygulama
 
 # 1) PyTorch'un CPU sürümü: PyPI'deki Linux paketi CUDA kitaplıklarıyla birlikte ≈2,5 GB indirir,
-#    CPU paketi bunun yaklaşık onda biridir.
-RUN pip install torch==2.3.1 --index-url https://download.pytorch.org/whl/cpu
+#    CPU paketi bunun yaklaşık onda biridir. torch'un bağımlılıkları (typing-extensions vb.)
+#    PyPI'den gelir; PyTorch dizinindeki kopyaların bir kısmı pip'in yeni sürümleriyle kurulamıyor.
+RUN pip install "torch==2.3.1+cpu" \
+        --index-url https://download.pytorch.org/whl/cpu \
+        --extra-index-url https://pypi.org/simple
 
 # 2) Diğer bağımlılıklar (torch zaten kurulu olduğu için yeniden indirilmez)
 COPY 04_Kurulum/requirements.txt 04_Kurulum/requirements.txt
@@ -28,4 +31,6 @@ RUN useradd --create-home --uid 1000 mantar && mkdir -p runs && chown -R mantar:
 USER mantar
 
 EXPOSE 8501
-CMD ["streamlit", "run", "arayuz/uygulama.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
+# browser.serverAddress: terminalde tarayıcıya yazılacak adres olarak localhost görünsün
+CMD ["streamlit", "run", "arayuz/uygulama.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true", \
+     "--browser.serverAddress=localhost", "--browser.gatherUsageStats=false"]
