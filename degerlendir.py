@@ -49,7 +49,10 @@ from rakipler.sabit_recete import SabitRecete  # noqa: E402
 
 YONTEMLER = ["sabit_recete", "kural_tabanli", "ayarlanmis_kural", "ppo", "ppo_ayrik", "ppo_iklim",
              "ppo_ayrik_belirlenimci", "ppo_iklim_belirlenimci",
-             "ppo_iklim_uzun", "ppo_iklim_uzun_belirlenimci"]   # 10. hafta: shiitake uzun eğitim (egit.py --ek uzun)
+             "ppo_iklim_uzun", "ppo_iklim_uzun_belirlenimci",   # 10. hafta: shiitake uzun eğitim (egit.py --ek uzun)
+             "ppo_iklim_hpo", "ppo_iklim_hpo_belirlenimci",     # 13. hafta: aramada bulunan ayarlarla (--ek hpo)
+             "ppo_iklim_kontrol", "ppo_iklim_kontrol_belirlenimci",   # 13. hafta: bugünkü ayarlar, tek çekirdekle
+             "ppo_artik", "ppo_artik_belirlenimci"]   # 13. hafta: artık PPO (egit.py --eylem artik)
 BELIRLENIMCI_EK = "_belirlenimci"   # 10. hafta: aynı model, eylem örneklenmeden (en olası eylem) seçilir
 OLCUTLER = {   # sütun → tablodaki başlık
     "net_kazanc_tl": "Net kazanç (TL)",

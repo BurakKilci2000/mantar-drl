@@ -12,3 +12,4 @@ stable-baselines3==2.3.2
 sb3-contrib==2.3.0           # 10. hafta: MaskablePPO (ayrık eylem + eylem maskesi)
 scipy==1.13.1
 pytest==8.2.2
+optuna==5.1.0               # 13. hafta: PPO hiperparametre araması (analiz/hiperparametre_arama.py)

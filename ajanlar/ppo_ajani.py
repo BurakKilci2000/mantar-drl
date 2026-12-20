@@ -4,6 +4,7 @@ Eylem biçimi modelin yanındaki ayarlar.yaml'dan okunur (egit.py yazar):
     surekli : 9. hafta; Box(5), şok ve hasat sürekli çıktının eşiklenmesiyle (sarmalayici.py)
     ayrik   : 10. hafta; MultiDiscrete + eylem maskesi, MaskablePPO (ayrik.py)
     iklim   : 10. hafta; yalnız iklim ajanda, şok ve hasat sabit reçetenin kuralıyla (ayrik.py)
+    artik   : 13. hafta; reçetenin ayar noktasına düzeltme, şok ve hasat reçeteyle (ayrik.py)
 """
 
 from pathlib import Path
@@ -21,7 +22,8 @@ def eylem_bilgisi(model_yolu: Path) -> dict:
         return {"eylem": "surekli"}
     with open(yol, encoding="utf-8") as f:
         a = yaml.safe_load(f) or {}
-    return {"eylem": a.get("eylem", "surekli"), "iklim_kademe": a.get("iklim_kademe")}
+    return {"eylem": a.get("eylem", "surekli"), "iklim_kademe": a.get("iklim_kademe"),
+            "artik_aralik": a.get("artik_aralik")}
 
 
 class PPOAjani(Politika):
@@ -44,7 +46,7 @@ class PPOAjani(Politika):
             if ortam is None:
                 raise ValueError("Ayrık eylemli model için ortam verilmeli (eylem maskesi türün ayarlarına bağlı).")
             self.model = MaskablePPO.load(str(model_yolu), device="cpu")
-            self.cozucu = EylemCozucu(ortam.unwrapped, bilgi["iklim_kademe"], self.eylem)
+            self.cozucu = EylemCozucu(ortam.unwrapped, bilgi["iklim_kademe"], self.eylem, bilgi["artik_aralik"])
 
     def sifirla(self, tohum: int) -> None:
         set_random_seed(tohum)          # örneklemeli eylemler her çalıştırmada aynı olsun

@@ -55,6 +55,8 @@ python -m analiz.egitim_ozeti                # PPO kayıp eğrileri
 python -m analiz.gecikme                     # karar süresi (ms)
 python -m pytest                             # sistem entegrasyon testleri
 python -m betikler.duman_karsilastir         # simülasyon süreleri ↔ Duman 2024 gerçek veri
+python -m analiz.hiperparametre_arama --tur shiitake --deneme 30   # PPO hiperparametre araması (13. hafta)
+python egit.py --tur shiitake --tohum 0 --eylem artik   # artık PPO: reçeteye düzeltme öğrenir (13. hafta)
 streamlit run arayuz/uygulama.py             # arayüz (http://localhost:8501)
 ```
 

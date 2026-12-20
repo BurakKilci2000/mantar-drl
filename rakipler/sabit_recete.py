@@ -25,8 +25,8 @@ class SabitRecete(Politika):
         self.co2_orani = co2_orani
         self.inkubasyon_co2_varsayilan = inkubasyon_co2_varsayilan
 
-    def eylem_sec(self, gozlem):
-        g = gozlemi_coz(gozlem)
+    def ayar_fiziksel(self, g: dict) -> tuple:
+        """Evreye göre reçetenin ayar noktaları: (sıcaklık °C, bağıl nem %, CO2 ppm). Artık PPO bunları kullanır."""
         inkubasyonda = g["evre_inkubasyon"] > 0.5
         kahverengilesmede = g["evre_kahverengilesme"] > 0.5
         if inkubasyonda or kahverengilesmede:
@@ -38,10 +38,20 @@ class SabitRecete(Politika):
             sicaklik = sum(self.meyve["sicaklik_opt"]) / 2
             bn = sum(self.meyve["nem_opt"]) / 2
             co2 = self.co2_orani * self.meyve["co2_iyi_maks_ppm"]
+        return sicaklik, bn, co2
+
+    def karar(self, g: dict) -> np.ndarray:
+        """Şok ve hasat kararı (0/1)."""
+        inkubasyonda = g["evre_inkubasyon"] > 0.5
+        kahverengilesmede = g["evre_kahverengilesme"] > 0.5
         if self.kahve is None:
             ilk_hazir = inkubasyonda and g["kolonizasyon_gozlenen"] >= self.ink["kolonizasyon_esigi"]
         else:
             ilk_hazir = kahverengilesmede and g["kahverengilesme_orani"] >= self.kahve["esik"]
         sok = int(ilk_hazir or (g["evre_dinlenme"] > 0.5 and g["evre_gun"] >= self.biyo["dinlenme_gun"]))
         hasat = int(g["evre_buyume"] > 0.5 and g["meyve_yas_gun"] >= self.biyo["hasat_opt_yas_gun"])
-        return {"ayar": self.ortam.ayar_noktalarini_olcekle(sicaklik, bn, co2), "karar": np.array([sok, hasat])}
+        return np.array([sok, hasat])
+
+    def eylem_sec(self, gozlem):
+        g = gozlemi_coz(gozlem)
+        return {"ayar": self.ortam.ayar_noktalarini_olcekle(*self.ayar_fiziksel(g)), "karar": self.karar(g)}
