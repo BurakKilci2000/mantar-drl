@@ -10,8 +10,13 @@ Sekmeler:
   kararları, kolonizasyon ve biyokütle grafikte; zaman kaydırıcısı ve ▶ Oynat ile adım adım izlenir.
 - **Yöntemleri karşılaştır**: aynı senaryoda seçilen yöntemlerin özet tablosu, sabit reçeteye göre fark,
   birikimli hasat ve kazanç eğrileri.
-- **Test sonuçları**: `degerlendir.py`'nin 5 test tohumluk özeti (runs/degerlendirme varsa oradan,
-  yoksa belgeler/hafta07'den).
-- **Model hakkında**: türün parametreleri ve kaynakları.
+- **Test sonuçları**: 30 test senaryosundaki değerlendirmeler (ana karşılaştırma, artık PPO, shiitake 600 bin adım);
+  ortalama ve %95 güven aralığı, ayarlanmış kurala ya da sabit reçeteye göre eşleştirilmiş farklar. Altında
+  doğrulama senaryolarında verilen kararlar (değerlendirme biçimi, hiperparametre araması, kademe tanısı).
+- **Model hakkında**: türün parametreleri, kaynakları ve PPO yöntemleri.
 
-PPO seçeneği `runs/ppo/<tür>/<tohum>/model.zip` varsa görünür (`python egit.py --tur istiridye --tohum 0`).
+Yöntemler: sabit reçete, kural tabanlı, ayarlanmış kural, yalnız iklim PPO, ayrık PPO, artık PPO ve eşikleme
+(ilk tasarım). PPO modelleri önce `runs/<yöntem>/<tür>/<tohum>/model.zip`, yoksa depodaki `modeller/` altında
+aranır; eğitim tohumu yan çubuktan seçilir. Değerlendirme biçimi doğrulamada seçilen biçimdir (Tablo 3.3): yalnız
+iklim ve artık PPO belirlenimci, ayrık PPO aslan yelesinde örneklemeli, diğer türlerde belirlenimci.
+Test sonuçları önce `runs/`, yoksa `belgeler/sonuclar/` altından okunur.

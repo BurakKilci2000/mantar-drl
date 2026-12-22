@@ -1,0 +1,18 @@
+tur: istiridye
+tohum: 0
+eylem: iklim
+toplam_adim: 200000
+sure_s: 702.5
+iklim_kademe: 21
+egitim:
+  algoritma: ppo
+  toplam_adim: 200000
+  ogrenme_orani: 0.0003
+  n_steps: 2048
+  batch_size: 64
+  n_epochs: 10
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.0
+  tur: varsayim

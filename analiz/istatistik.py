@@ -24,11 +24,14 @@ Yöntem
     PPO eğitim tohumu sağlamlığı: her eğitim tohumunun test ortalaması, en iyi ve en kötü tohum farkı.
 
 Çıktılar (runs/<cikti>/):
-    istatistik_gu.csv          ortalama ve güven aralıkları
+    istatistik_gu.csv          ortalama ve güven aralıkları (referanstan bağımsız)
     istatistik_karsilastirma.csv referansa göre farklar ve p değerleri
     istatistik.md              rapora konacak tablolar
     dagilim_<olcut>.png        test senaryolarına göre dağılım (kutu grafiği)
     hasat_yaslari.png          yapılan hasatların meyve yaşı dağılımı ve doğru hasat penceresi
+Referans sabit_recete değilse karşılaştırma dosyalarının adına referans eklenir
+(istatistik_karsilastirma_ayarlanmis_kural.csv, istatistik_ayarlanmis_kural.md). Böylece aynı klasörde
+iki referansla çalıştırılan analiz birbirinin üzerine yazmaz (14. hafta).
 """
 
 import argparse
@@ -254,15 +257,22 @@ def hasat_yasi_grafigi(sonuclar: pd.DataFrame, yol: Path) -> None:
     fig.tight_layout(); fig.savefig(yol, dpi=130); plt.close(fig)
 
 
+def dosya_eki(referans: str) -> str:
+    """Varsayılan referansta ek yok; diğerlerinde "_<referans>" (ör. istatistik_ayarlanmis_kural.md)."""
+    return "" if referans == "sabit_recete" else f"_{referans}"
+
+
 def calistir(cikti_adi: str, referans: str) -> None:
     klasor = Path(os.environ.get("MANTAR_RUNS_DIR", "runs")) / cikti_adi
     sonuclar = pd.read_csv(klasor / "sonuclar.csv")
     sen, gu, kars = analiz_et(sonuclar, referans)
     saglik = ppo_tohum_sagligi(sonuclar)
+    ek = dosya_eki(referans)
     gu.to_csv(klasor / "istatistik_gu.csv", index=False, encoding="utf-8-sig", float_format="%.4f")
-    kars.to_csv(klasor / "istatistik_karsilastirma.csv", index=False, encoding="utf-8-sig", float_format="%.5f")
+    kars.to_csv(klasor / f"istatistik_karsilastirma{ek}.csv", index=False, encoding="utf-8-sig",
+                float_format="%.5f")
     tablo = markdown(gu, kars, saglik, referans)
-    (klasor / "istatistik.md").write_text(tablo + "\n", encoding="utf-8")
+    (klasor / f"istatistik{ek}.md").write_text(tablo + "\n", encoding="utf-8")
     for k in ["net_kazanc_tl", "kwh_kg"]:
         dagilim_grafigi(sen, k, klasor / f"dagilim_{k}.png")
     hasat_yasi_grafigi(sonuclar, klasor / "hasat_yaslari.png")

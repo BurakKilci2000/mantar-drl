@@ -1,4 +1,4 @@
-"""Sabit ticari reçete + PID (K3, yöntem dokümanı B.6).
+"""Sabit ticari reçete (K3, yöntem dokümanı B.6).
 
 Her evrede literatürdeki uygun aralığın ortasını sıcaklık ve nem ayar noktası olarak kullanır.
 CO2 ayar noktası meyvelenmede türün iyi kabul edilen sınırının %80'i, inkübasyonda varsa misel sınırının

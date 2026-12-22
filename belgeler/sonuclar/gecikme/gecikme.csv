@@ -1,0 +1,13 @@
+﻿tur,yontem,cihaz,karar_sayisi,karar_ms_medyan,karar_ms_p95,karar_ms_maks,adim_ms_medyan,bolum_s
+istiridye,sabit_recete,cpu,300,0.0174,0.0196,0.0452,0.4452,0.1400
+istiridye,kural_tabanli,cpu,300,0.0197,0.0244,0.0592,0.4675,0.1493
+istiridye,ayarlanmis_kural,cpu,300,0.0180,0.0209,0.0451,0.4424,0.1424
+istiridye,ppo,cpu,326,0.3271,0.6539,2.2059,0.4986,0.3027
+shiitake,sabit_recete,cpu,942,0.0181,0.0309,0.0620,0.4515,0.4678
+shiitake,kural_tabanli,cpu,942,0.0182,0.0249,0.0682,0.4530,0.4598
+shiitake,ayarlanmis_kural,cpu,942,0.0178,0.0217,0.0733,0.4274,0.4326
+shiitake,ppo,cpu,1200,0.3202,0.5779,1.0159,0.4599,1.0720
+aslan_yelesi,sabit_recete,cpu,585,0.0166,0.0252,0.1250,0.4302,0.2732
+aslan_yelesi,kural_tabanli,cpu,585,0.0192,0.0331,0.0820,0.4684,0.3027
+aslan_yelesi,ayarlanmis_kural,cpu,585,0.0193,0.0334,0.0691,0.4683,0.2969
+aslan_yelesi,ppo,cpu,688,0.3707,0.6238,0.9329,0.5281,0.6973

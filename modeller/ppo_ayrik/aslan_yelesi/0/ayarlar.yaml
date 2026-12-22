@@ -1,0 +1,21 @@
+tur: aslan_yelesi
+tohum: 0
+eylem: ayrik
+toplam_adim: 200000
+sure_s: 940.9
+iklim_kademe: 21
+baslangic_olasiligi:
+  sok: 0.2
+  hasat: 0.02
+egitim:
+  algoritma: ppo
+  toplam_adim: 200000
+  ogrenme_orani: 0.0003
+  n_steps: 2048
+  batch_size: 64
+  n_epochs: 10
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_eps: 0.2
+  ent_coef: 0.0
+  tur: varsayim

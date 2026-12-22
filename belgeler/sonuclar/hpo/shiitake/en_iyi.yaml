@@ -1,0 +1,14 @@
+tur: shiitake
+deneme: 20
+puan: 29079.457501965204
+bugunku_ayar_puani: 9467.422346556361
+hiperparametreler:
+  ogrenme_orani: 0.0008589892790492642
+  n_steps: 2048
+  batch_size: 64
+  n_epochs: 5
+  gamma: 0.995
+  gae_lambda: 0.9
+  clip_eps: 0.1
+  ent_coef: 0.001
+  ag_genisligi: 128

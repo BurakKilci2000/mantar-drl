@@ -1,0 +1,4 @@
+﻿tur,tohum,adim,ep_rew_mean,value_loss,policy_gradient_loss,entropy_loss,explained_variance,approx_kl
+shiitake,0,600064,173.32826,6.43277,-0.02206,-3.92643,0.97588,0.01648
+shiitake,1,600064,210.78596,7.75984,-0.02262,-3.95349,0.98174,0.01743
+shiitake,2,600064,204.58519,13.34778,-0.01719,-4.99118,0.97738,0.01513

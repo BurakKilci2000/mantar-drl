@@ -10,3 +10,5 @@ __pycache__
 .env
 *.pdf
 *.zip
+# Depodaki eğitilmiş modeller görüntüye girer (panel okur); diğer zip'ler girmez
+!modeller/**/model.zip

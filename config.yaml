@@ -12,7 +12,7 @@
 
 simulasyon:
   adim_saat: 4                 # Δt = 4 saat (öneri formu, 3.2)
-  alt_adim_dakika: 15          # PID alt katmanının çalıştığı iç adım
+  alt_adim_dakika: 15          # PI alt katmanının çalıştığı iç adım
   tur: varsayim
 
 dis_hava:                      # TODO: Kocaeli için MGM iklim normalleriyle değiştirilecek

@@ -7,10 +7,11 @@ Kocaeli Üniversitesi, Bilgisayar Mühendisliği · BLM403 Araştırma Problemle
 
 ## Proje özeti
 
-Kapalı bir mantar yetiştirme odasının simülasyonunda (dijital ikiz), tür kimliğiyle koşullanmış tek bir PPO politikası;
-oda ikliminin ayar noktalarını (sıcaklık, nem, CO₂, taze hava) ve meyvelenmeyi tetikleme ile hasat kararlarını
-istiridye, shiitake ve aslan yelesi mantarları için verim, kalite ve enerji maliyetini birlikte gözeterek belirler.
-Ajan; sabit reçete + PID, kural tabanlı kontrolcü ve eşikleri validation senaryolarında ayarlanmış kural ile karşılaştırılır.
+Kapalı bir mantar yetiştirme odasının simülasyonunda (dijital ikiz) PPO ajanları; oda ikliminin ayar noktalarını
+(sıcaklık, nem, CO₂) ve meyvelenmeyi tetikleme ile hasat kararlarını istiridye, shiitake ve aslan yelesi mantarları
+için verim, kalite ve enerji maliyetini birlikte gözeterek belirler. Ajanlar sabit reçete, kural tabanlı kontrolcü ve
+parametreleri doğrulama senaryolarında ayarlanmış kural ile aynı test senaryolarında karşılaştırılır. BLM403'te her
+tür için ayrı politika eğitildi; bütün türler için tek politika bitirme çalışmasına bırakıldı.
 
 ## Klasör yapısı
 
@@ -18,17 +19,19 @@ Ajan; sabit reçete + PID, kural tabanlı kontrolcü ve eşikleri validation sen
 mantar-drl/
 ├── 04_Kurulum/        Kurulum adımları (README.md) ve sürümleri sabitlenmiş requirements.txt
 ├── mantar_ortami/     K1 · Simülasyon ortamı (Gymnasium): oda iklimi, substrat, biyoloji, kaynak alt modelleri
-├── ajanlar/           K2 · PPO (ve hedeflenen SAC) ajanı
-├── rakipler/          K3 · Sabit reçete + PID, kural tabanlı ve ayarlanmış kural kontrolcüleri
-├── raporlama/         K4 · Kayıtlardan grafik ve özet tablo üreten betikler
-├── analiz/            9. hafta · Karar ölçütleri (doğruluk, F1), istatistik testleri, gecikme, kayıp eğrileri
+├── ajanlar/           K2 · PPO ajanı ve eylem biçimleri (eşikleme, ayrık, yalnız iklim, artık)
+├── rakipler/          K3 · Sabit reçete, kural tabanlı ve ayarlanmış kural kontrolcüleri
+├── raporlama/         K4 · Döngü kaydı ve rapordaki şekiller (sekiller.py)
+├── analiz/            Karar ölçütleri, istatistik testleri, duyarlılık, hiperparametre araması, tanı analizleri
 ├── testler/           9. hafta · Sistem entegrasyon testleri (pytest)
 ├── arayuz/            K5 · Streamlit arayüzü
 ├── veri/              Gerçek veri setlerini okuyan ve temizleyen modüller (Duman 2024)
-├── betikler/          Tek seferlik çalıştırılan betikler (veri temizleme, EDA, demo)
-├── belgeler/          Literatür özeti, yöntem dokümanı ve raporlar
+├── betikler/          Veri temizleme, EDA, demo ve teslim hazırlığı (teslim_hazirla.py)
+├── belgeler/          Parametre kaynakları ve rapordaki sonuçların kopyası (sonuclar/)
+├── modeller/          Rapordaki eğitilmiş PPO modelleri (runs/ ile aynı klasör yapısı)
 ├── config.yaml        Tüm parametreler ve kaynakları (kodda sabit değer bulunmaz)
-├── seeds.txt          Test tohumları (0–4); seeds_genis.txt: istatistik için 30 senaryo (0–29)
+├── seeds.txt          İlk test tohumları (0–4); seeds_genis.txt: raporun 30 test senaryosu (0–29);
+│                      seeds_dogrulama.txt: doğrulama senaryoları (100–109)
 ├── egit.py            Eğitim betiği
 ├── degerlendir.py     Değerlendirme betiği
 ├── Dockerfile         Docker imajı (Python 3.10, CPU)
@@ -41,7 +44,9 @@ Kodda sınıf, fonksiyon ve değişken adları Türkçedir (ASCII harflerle: ı�
 Gymnasium arayüzünün parçası olan `reset`, `step`, `action_space`, `observation_space`, `metadata`,
 `np_random`, `terminated`, `truncated` adları kütüphane tarafından çağrıldığı için İngilizce kalır.
 
-Eğitim ve değerlendirme kayıtları `runs/` klasörüne yazılır; bu klasör depoya eklenmez.
+Eğitim ve değerlendirme kayıtları `runs/` klasörüne yazılır; bu klasör depoya eklenmez. Rapordaki sonuçların kopyası
+`belgeler/sonuclar/`, eğitilmiş modeller `modeller/` klasöründedir (`python -m betikler.teslim_hazirla`). Arayüz bu
+klasörleri okuduğu için eğitim yapılmadan açılır.
 
 ## Hızlı başlangıç
 
@@ -55,8 +60,10 @@ python -m analiz.egitim_ozeti                # PPO kayıp eğrileri
 python -m analiz.gecikme                     # karar süresi (ms)
 python -m pytest                             # sistem entegrasyon testleri
 python -m betikler.duman_karsilastir         # simülasyon süreleri ↔ Duman 2024 gerçek veri
-python -m analiz.hiperparametre_arama --tur shiitake --deneme 30   # PPO hiperparametre araması (13. hafta)
+python -m analiz.hiperparametre_arama --tur shiitake --deneme 32   # PPO hiperparametre araması (13. hafta)
 python egit.py --tur shiitake --tohum 0 --eylem artik   # artık PPO: reçeteye düzeltme öğrenir (13. hafta)
+python -m analiz.kademe_tani                 # reçete PPO'nun kademelerine yuvarlanırsa (13. hafta)
+python -m raporlama.sekiller                 # rapordaki Şekil 3.1–3.6
 streamlit run arayuz/uygulama.py             # arayüz (http://localhost:8501)
 ```
 
@@ -72,11 +79,13 @@ Testler: `docker compose --profile araclar run --rm testler`
 - [~] K1 · Simülasyon ortamı (sürüm 0.2: üç tür; parametre kaynakları belgeler/parametre_kaynaklari.md)
 - [x] K2 · Eğitim ve değerlendirme hattı (üç türde ayrık ve yalnız iklim PPO, 200 bin adım; 30 senaryoluk değerlendirme)
 - [x] K3 · Karşılaştırma modülü (sabit reçete, kural tabanlı, ayarlanmış kural; sonuçlar: belgeler/hafta07/)
-- [~] K4 · Raporlama modülü (raporlama/bolum_kaydi.py; özet tablolar degerlendir.py içinde)
-- [~] K5 · Etkileşimli arayüz (ilk prototip: döngü izleme, yöntem karşılaştırma, test sonuçları)
+- [x] K4 · Raporlama modülü (raporlama/bolum_kaydi.py, raporlama/sekiller.py; özet tablolar degerlendir.py içinde)
+- [x] K5 · Etkileşimli arayüz (döngü izleme, yöntem karşılaştırma, test sonuçları; bütün PPO biçimleri)
 - [x] 9. hafta · Karar ölçütleri, istatistiksel karşılaştırma, kayıp ve gecikme ölçümleri, entegrasyon testleri (belgeler/hafta09/)
 - [x] 10–11. hafta · Belirlenimci değerlendirme seçimi, duyarlılık analizi, tanı grafikleri (analiz/)
 - [x] 12. hafta · Docker Compose, kurulum kılavuzu ve lisans dosyaları
+- [x] 13. hafta · Shiitake hiperparametre araması ve artık PPO
+- [x] 14. hafta · Sonuçlar ve modeller depoda, arayüz son sonuçlarla, rapordaki şekillerin betiği
 
 ## Lisans
 
